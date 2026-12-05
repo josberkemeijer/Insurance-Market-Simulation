@@ -301,9 +301,14 @@ x_max = max(marktaandeel.max() if len(marktaandeel) else 0, 1)
 x_ticks = nice_ticks(0, x_max)
 
 y_vals = winst_pct[~np.isnan(winst_pct)] if np.any(~np.isnan(winst_pct)) else np.array([0.0])
-y_min = min(0.0, float(y_vals.min()))
-y_max = max(0.0, float(y_vals.max()))
-y_ticks_sc = nice_ticks(y_min, y_max)
+y_min_raw = min(0.0, float(y_vals.min()))
+y_max_raw = max(0.0, float(y_vals.max()))
+
+# >>> AANPASSING: bovenkant y-as = hoogste uitkomst + 1 procentpunt
+y_top = y_max_raw + 1.0
+
+# ticks berekenen tussen y_min_raw en y_top (nice_ticks voor nette labels)
+y_ticks_sc = nice_ticks(y_min_raw, y_top)
 
 fig_scatter.update_layout(
     title=dict(text="Procentueel marktaandeel versus procentueel resultaat",
@@ -322,7 +327,8 @@ fig_scatter.update_layout(
         tickmode="array",
         tickvals=y_ticks_sc,
         ticktext=[nl_num(v) for v in y_ticks_sc],
-        range=[min(y_ticks_sc), max(y_ticks_sc)],
+        # >>> AANPASSING: range expliciet op [onderkant, hoogste + 1]
+        range=[min(y_ticks_sc), y_top],
     ),
     margin=dict(l=70, r=30, t=80, b=70),
     plot_bgcolor="white", paper_bgcolor="white",
@@ -334,5 +340,5 @@ st.subheader("📍 Procentueel marktaandeel versus procentueel resultaat")
 st.markdown("<div style='height:6px'></div>", unsafe_allow_html=True)
 st.caption("X-as: procentueel marktaandeel (% van totale premie). "
            "Y-as: procentueel resultaat (winst/verlies als % van de premie). "
-           "Stippellijn = break-even (0%).")
+           "Stippellijn = break-even (0%). De y-as loopt altijd 1 procentpunt boven de hoogste uitkomst.")
 st.plotly_chart(fig_scatter, use_container_width=True, config={"displayModeBar": False})
