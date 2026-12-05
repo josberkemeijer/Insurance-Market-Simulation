@@ -7,16 +7,9 @@ import streamlit as st
 
 st.set_page_config(page_title="Transparent Insurance Market", layout="wide", page_icon="📊")
 
-# ---------- CSS (header niet afknippen) ----------
 st.markdown("""
 <style>
 .block-container { padding-top: 1.4rem; padding-bottom: 2rem; padding-right: 2rem; }
-[data-testid="stDataFrame"] th {
-    white-space: pre-line !important;
-    line-height: 1.25 !important;
-    overflow: visible !important;
-    padding-top: 6px !important;
-}
 </style>
 """, unsafe_allow_html=True)
 
@@ -35,7 +28,6 @@ def nl_int(x):
     return f"{int(round(x)):,}".replace(",", ".")
 
 def nl_num(v):
-    """NL-getalnotatie voor de y-as: punt duizendtal, komma decimaal."""
     if abs(v - round(v)) < 1e-9:
         s = f"{int(round(v)):,}"
     else:
@@ -43,7 +35,6 @@ def nl_num(v):
     return s.replace(",", "X").replace(".", ",").replace("X", ".")
 
 def nice_ticks(vmin, vmax, n=6):
-    """'Mooie' tickwaarden tussen vmin en vmax (0-basis)."""
     vmin = min(0, vmin); vmax = max(0, vmax)
     if vmax == vmin: vmax = vmin + 1
     span = vmax - vmin
@@ -94,14 +85,15 @@ opslagen = [st.sidebar.slider(f"Verzekeraar {m+1}", 0, 30, 10, 1) / 100.0
 prem, schade, polissen = simulate(int(N), P, s, int(b), int(t), int(Sn), int(Sb), opslagen)
 resultaat = prem - schade
 
+# Korte, éénregelige kolomnamen
 df = pd.DataFrame({
     "Verzekeraar": np.arange(1, int(N) + 1),
-    "Risico-opslag\n(%)": (np.array(opslagen) * 100).round(1),
-    "Aantal\npolissen": polissen.astype(int),
-    "Premie\ngesloten": prem,
-    "Verwachte\nschade": schade,
+    "Opslag": (np.array(opslagen) * 100).round(1),
+    "Polissen": polissen.astype(int),
+    "Premie": prem,
+    "Schade": schade,
     "Resultaat": resultaat,
-    "Winst/verlies\n(% van premie)": np.where(prem > 0, 100 * resultaat / prem, np.nan),
+    "Winst %": np.where(prem > 0, 100 * resultaat / prem, np.nan),
 })
 
 tot_prem = prem.sum(); tot_schade = schade.sum(); tot_res = tot_prem - tot_schade
@@ -111,12 +103,12 @@ gem_opslag = (np.average(np.array(opslagen), weights=prem) * 100) if tot_prem > 
 
 markt_totaal = pd.DataFrame([{
     "Verzekeraar": "Markt-totaal",
-    "Risico-opslag\n(%)": round(gem_opslag, 1),
-    "Aantal\npolissen": int(polissen.sum()),
-    "Premie\ngesloten": tot_prem,
-    "Verwachte\nschade": tot_schade,
+    "Opslag": round(gem_opslag, 1),
+    "Polissen": int(polissen.sum()),
+    "Premie": tot_prem,
+    "Schade": tot_schade,
     "Resultaat": tot_res,
-    "Winst/verlies\n(% van premie)": tot_pct,
+    "Winst %": tot_pct,
 }])
 
 tabel = pd.concat([df, markt_totaal], ignore_index=True)
@@ -124,11 +116,11 @@ tabel = pd.concat([df, markt_totaal], ignore_index=True)
 # Opgemaakte tekstversie (NL-stijl)
 tabel_txt = tabel.copy()
 tabel_txt["Verzekeraar"] = tabel_txt["Verzekeraar"].astype(str)
-tabel_txt["Risico-opslag\n(%)"] = tabel_txt["Risico-opslag\n(%)"].map(nl_pct)
-tabel_txt["Aantal\npolissen"] = tabel_txt["Aantal\npolissen"].map(nl_int)
-for c in ["Premie\ngesloten", "Verwachte\nschade", "Resultaat"]:
+tabel_txt["Opslag"] = tabel_txt["Opslag"].map(nl_pct)
+tabel_txt["Polissen"] = tabel_txt["Polissen"].map(nl_int)
+for c in ["Premie", "Schade", "Resultaat"]:
     tabel_txt[c] = tabel_txt[c].map(nl_eur)
-tabel_txt["Winst/verlies\n(% van premie)"] = tabel_txt["Winst/verlies\n(% van premie)"].map(nl_pct)
+tabel_txt["Winst %"] = tabel_txt["Winst %"].map(nl_pct)
 
 def mark_row(row):
     if row["Verzekeraar"] == "Markt-totaal":
@@ -140,55 +132,48 @@ styled = (tabel_txt.style
           .set_properties(**{"text-align": "right"})
           .set_properties(subset=["Verzekeraar"], **{"text-align": "left"}))
 
-# ---------- Tabel 1 (herstelde titel + bredere laatste kolom) ----------
-HEADER_PX = 72          # ruimte voor twee-regelige kop
-ROW_PX    = 35          # hoogte per datarij
+# ---------- Tabel 1 ----------
+HEADER_PX = 60
+ROW_PX    = 35
 
 st.subheader("📋 Overzicht per verzekeraar + markt-totaal")
+st.caption("Opslag = risico-opslag (%); Winst % = resultaat als % van de premie (negatief = verlies).")
 st.dataframe(
     styled,
     use_container_width=False,
     hide_index=True,
-    height=HEADER_PX + ROW_PX * len(tabel_txt),   # ruim genoeg voor 2-regelige kop
+    height=HEADER_PX + ROW_PX * len(tabel_txt),
     column_config={
-        "Verzekeraar":                  st.column_config.TextColumn(width=150),
-        "Risico-opslag\n(%)":           st.column_config.TextColumn(width=150),
-        "Aantal\npolissen":             st.column_config.TextColumn(width=110),
-        "Premie\ngesloten":             st.column_config.TextColumn(width=150),
-        "Verwachte\nschade":            st.column_config.TextColumn(width=150),
-        "Resultaat":                    st.column_config.TextColumn(width=150),
-        "Winst/verlies\n(% van premie)": st.column_config.TextColumn(width=200),  # breder
+        "Verzekeraar": st.column_config.TextColumn(width=150),
+        "Opslag":      st.column_config.TextColumn(width=150, help="Risico-opslag als % van de premie"),
+        "Polissen":    st.column_config.TextColumn(width=110, help="Aantal gewonnen polissen"),
+        "Premie":      st.column_config.TextColumn(width=150, help="Premie gesloten (€)"),
+        "Schade":      st.column_config.TextColumn(width=150, help="Verwachte schade (€)"),
+        "Resultaat":   st.column_config.TextColumn(width=150, help="Premie − schade (€)"),
+        "Winst %":     st.column_config.TextColumn(width=150, help="Winst/verlies als % van de premie"),
     },
 )
 
-# ---------- Plotly-grafiek (as + hover in NL-stijl) ----------
+# ---------- Plotly-grafiek ----------
 x = [f"V{m}" for m in range(1, int(N) + 1)]
-
 prem_hover  = [nl_eur(v) for v in prem]
 schade_hover = [nl_eur(v) for v in schade]
 
 fig = go.Figure()
-fig.add_bar(
-    x=x, y=prem, name="Premie gesloten", marker_color="#2f6db3",
-    customdata=prem_hover,
-    hovertemplate="<b>%{x}</b><br>Premie gesloten: %{customdata}<extra></extra>",
-)
-fig.add_bar(
-    x=x, y=schade, name="Verwachte schade", marker_color="#e08a2e",
-    customdata=schade_hover,
-    hovertemplate="<b>%{x}</b><br>Verwachte schade: %{customdata}<extra></extra>",
-)
+fig.add_bar(x=x, y=prem, name="Premie gesloten", marker_color="#2f6db3",
+            customdata=prem_hover,
+            hovertemplate="<b>%{x}</b><br>Premie gesloten: %{customdata}<extra></extra>")
+fig.add_bar(x=x, y=schade, name="Verwachte schade", marker_color="#e08a2e",
+            customdata=schade_hover,
+            hovertemplate="<b>%{x}</b><br>Verwachte schade: %{customdata}<extra></extra>")
 
-# Tweede x-asregel met risico-opslagen
 fig.add_trace(go.Scatter(
     x=x, y=[0] * len(x), mode="text",
     text=[f"{r*100:.0f}%" for r in opslagen],
     textposition="bottom center", textfont=dict(size=10, color="#666"),
-    showlegend=False, hoverinfo="skip",
-    xaxis="x2", yaxis="y",
+    showlegend=False, hoverinfo="skip", xaxis="x2", yaxis="y",
 ))
 
-# Y-as ticks in NL-stijl
 y_ticks = nice_ticks(0, max(prem.max(), schade.max()))
 y_ticktext = [nl_num(v) for v in y_ticks]
 
@@ -202,12 +187,9 @@ fig.update_layout(
     xaxis=dict(title="Verzekeraar", showgrid=False),
     xaxis2=dict(overlaying="x", side="bottom", tickvals=x, ticktext=x,
                 showticklabels=False, showgrid=False, range=[-0.5, len(x) - 0.5]),
-    yaxis=dict(
-        title="Bedrag (€)",
-        gridcolor="#e8e8e8", zeroline=False,
-        tickmode="array", tickvals=y_ticks, ticktext=y_ticktext,
-        range=[min(y_ticks), max(y_ticks)],
-    ),
+    yaxis=dict(title="Bedrag (€)", gridcolor="#e8e8e8", zeroline=False,
+               tickmode="array", tickvals=y_ticks, ticktext=y_ticktext,
+               range=[min(y_ticks), max(y_ticks)]),
     legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
     margin=dict(l=70, r=30, t=90, b=80),
     plot_bgcolor="white", paper_bgcolor="white",
@@ -219,15 +201,14 @@ st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
 rang = df.copy()
 rang = rang.sort_values("Resultaat", ascending=False).reset_index(drop=True)
 rang.insert(0, "Rang", np.arange(1, len(rang) + 1))
-rang = rang[["Rang", "Verzekeraar", "Premie\ngesloten", "Verwachte\nschade",
-             "Winst/verlies\n(% van premie)", "Resultaat"]]
+rang = rang[["Rang", "Verzekeraar", "Premie", "Schade", "Winst %", "Resultaat"]]
 
 rang_txt = rang.copy()
 rang_txt["Rang"] = rang_txt["Rang"].astype(int).astype(str)
 rang_txt["Verzekeraar"] = rang_txt["Verzekeraar"].astype(str)
-for c in ["Premie\ngesloten", "Verwachte\nschade", "Resultaat"]:
+for c in ["Premie", "Schade", "Resultaat"]:
     rang_txt[c] = rang_txt[c].map(nl_eur)
-rang_txt["Winst/verlies\n(% van premie)"] = rang_txt["Winst/verlies\n(% van premie)"].map(nl_pct)
+rang_txt["Winst %"] = rang_txt["Winst %"].map(nl_pct)
 
 st.subheader("🏆 Ranglijst op resultaat (beste bovenaan)")
 st.dataframe(
@@ -238,11 +219,11 @@ st.dataframe(
     hide_index=True,
     height=HEADER_PX + ROW_PX * len(rang_txt),
     column_config={
-        "Rang":                          st.column_config.TextColumn(width=150),
-        "Verzekeraar":                   st.column_config.TextColumn(width=150),
-        "Premie\ngesloten":              st.column_config.TextColumn(width=150),
-        "Verwachte\nschade":             st.column_config.TextColumn(width=150),
-        "Winst/verlies\n(% van premie)": st.column_config.TextColumn(width=200),  # breder
-        "Resultaat":                     st.column_config.TextColumn(width=150),
+        "Rang":        st.column_config.TextColumn(width=150),
+        "Verzekeraar": st.column_config.TextColumn(width=150),
+        "Premie":      st.column_config.TextColumn(width=150, help="Premie gesloten (€)"),
+        "Schade":      st.column_config.TextColumn(width=150, help="Verwachte schade (€)"),
+        "Winst %":     st.column_config.TextColumn(width=150, help="Winst/verlies als % van de premie"),
+        "Resultaat":   st.column_config.TextColumn(width=150, help="Premie − schade (€)"),
     },
 )
