@@ -71,7 +71,7 @@ def simulate(N, P, s, b, t, Sn, Sb, opslagen):
 
 # ---------- Vaste verzekeraarsgegevens ----------
 NAMEN = [
-    "Menzis", "Achmea", "VGZ", "a.s.r", "VGZ",
+    "Menzis", "Achmea", "CZ", "a.s.r", "VGZ",
     "ONVZ", "Eucare", "Zorg-en-Zekerheid", "Salland", "DSW",
 ]
 DEFAULT_OPSLAG_PCT = [5, 9, 16, 16, 17, 18, 19, 20, 21, 22]   # in procenten
