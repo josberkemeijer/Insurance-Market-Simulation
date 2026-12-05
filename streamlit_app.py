@@ -69,27 +69,40 @@ def simulate(N, P, s, b, t, Sn, Sb, opslagen):
     verwachte_schade = polissen * P
     return premie_gesloten, verwachte_schade, polissen
 
+# ---------- Vaste verzekeraarsgegevens ----------
+NAMEN = [
+    "Menzis", "Achmea", "GZ", "a.s.r", "VGZ",
+    "ONVZ", "Eucare", "Zorg-en-Zekerheid", "Salland", "DSW",
+]
+DEFAULT_OPSLAG_PCT = [5, 9, 16, 16, 17, 18, 19, 20, 21, 22]   # in procenten
+N_FIXED = len(NAMEN)
+
 # ---------- Sidebar ----------
 st.sidebar.header("⚙️ Parameters")
-N = st.sidebar.number_input("N (verzekeraars)", value=10, min_value=1, step=1)
 P = st.sidebar.number_input("P (ware premie)", value=1700.0)
-s = st.sidebar.number_input("s (standaardafwijking)", value=150.0)
+s = st.sidebar.number_input("s (standaardafwijking)", value=100.0)
 b = st.sidebar.number_input("b (top-b goedkoopste)", value=3, min_value=1, step=1)
 t = st.sidebar.number_input("t (herhalingen/klanten)", value=1000, min_value=1, step=1)
 Sn = st.sidebar.number_input("Seed Sn (premies)", value=42, step=1)
 Sb = st.sidebar.number_input("Seed Sb (keuzes)", value=7, step=1)
 
 st.sidebar.subheader("Risico-opslag per verzekeraar (%)")
-opslagen = [st.sidebar.slider(f"Verzekeraar {m+1}", 0, 30, 10, 1) / 100.0
-            for m in range(int(N))]
+opslag_pct = []
+for i, naam in enumerate(NAMEN):
+    opslag_pct.append(
+        st.sidebar.slider(f"{naam}", 0, 30, DEFAULT_OPSLAG_PCT[i], 1)
+    )
+opslagen = [v / 100.0 for v in opslag_pct]
+
+N = N_FIXED
 
 # ---------- Berekening ----------
-prem, schade, polissen = simulate(int(N), P, s, int(b), int(t), int(Sn), int(Sb), opslagen)
+prem, schade, polissen = simulate(N, P, s, int(b), int(t), int(Sn), int(Sb), opslagen)
 resultaat = prem - schade
 
 df = pd.DataFrame({
-    "Verzekeraar": np.arange(1, int(N) + 1),
-    "Opslag": (np.array(opslagen) * 100).round(1),
+    "Verzekeraar": NAMEN,
+    "Opslag": np.array(opslag_pct, dtype=float),
     "Polissen": polissen.astype(int),
     "Premie": prem,
     "Schade": schade,
@@ -146,8 +159,8 @@ st.dataframe(
     hide_index=True,
     height=HEADER_PX + ROW_PX * len(tabel_txt),
     column_config={
-        "Verzekeraar": st.column_config.TextColumn(width=150),
-        "Opslag":      st.column_config.TextColumn(width=150, help="Risico-opslag als % van de premie"),
+        "Verzekeraar": st.column_config.TextColumn(width=180),
+        "Opslag":      st.column_config.TextColumn(width=110, help="Risico-opslag als % van de premie"),
         "Polissen":    st.column_config.TextColumn(width=110, help="Aantal gewonnen polissen"),
         "Premie":      st.column_config.TextColumn(width=150, help="Premie gesloten (€)"),
         "Schade":      st.column_config.TextColumn(width=150, help="Verwachte schade (€)"),
@@ -157,7 +170,7 @@ st.dataframe(
 )
 
 # ---------- Plotly-grafiek 1: premie vs schade ----------
-x = [f"V{m}" for m in range(1, int(N) + 1)]
+x = NAMEN
 prem_hover  = [nl_eur(v) for v in prem]
 schade_hover = [nl_eur(v) for v in schade]
 
@@ -182,20 +195,20 @@ y_ticktext = [nl_num(v) for v in y_ticks]
 fig.update_layout(
     barmode="group",
     title=dict(
-        text=f"Transparent Insurance Market · N={int(N)}, P=€ {nl_num(P)}, "
+        text=f"Transparent Insurance Market · P=€ {nl_num(P)}, "
              f"s=€ {nl_num(s)}, b={int(b)}, t={int(t)}",
         x=0.01, xanchor="left", font=dict(size=14),
     ),
-    xaxis=dict(title="Verzekeraar", showgrid=False),
+    xaxis=dict(title="Verzekeraar", showgrid=False, tickangle=-20),
     xaxis2=dict(overlaying="x", side="bottom", tickvals=x, ticktext=x,
                 showticklabels=False, showgrid=False, range=[-0.5, len(x) - 0.5]),
     yaxis=dict(title="Bedrag (€)", gridcolor="#e8e8e8", zeroline=False,
                tickmode="array", tickvals=y_ticks, ticktext=y_ticktext,
                range=[min(y_ticks), max(y_ticks)]),
     legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-    margin=dict(l=70, r=30, t=90, b=80),
+    margin=dict(l=70, r=30, t=90, b=110),
     plot_bgcolor="white", paper_bgcolor="white",
-    height=430,
+    height=470,
 )
 st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
 
@@ -223,8 +236,8 @@ st.dataframe(
     hide_index=True,
     height=HEADER_PX + ROW_PX * len(rang_txt),
     column_config={
-        "Rang":        st.column_config.TextColumn(width=150),
-        "Verzekeraar": st.column_config.TextColumn(width=150),
+        "Rang":        st.column_config.TextColumn(width=110),
+        "Verzekeraar": st.column_config.TextColumn(width=180),
         "Premie":      st.column_config.TextColumn(width=150, help="Premie gesloten (€)"),
         "Schade":      st.column_config.TextColumn(width=150, help="Verwachte schade (€)"),
         "Winst %":     st.column_config.TextColumn(width=150, help="Winst/verlies als % van de premie"),
@@ -238,11 +251,11 @@ st.dataframe(
 
 # ---------- Plotly-grafiek 2: Pie-chart marktaandeel (op premie) ----------
 marktaandeel = np.where(tot_prem > 0, 100 * prem / tot_prem, 0.0)
-labels = [f"V{m}" for m in range(1, int(N) + 1)]
+labels = NAMEN
 pie_hover = [
-    f"<b>V{m}</b><br>Premie: {nl_eur(prem[m-1])}<br>"
-    f"Marktaandeel: {nl_pct(marktaandeel[m-1])}"
-    for m in range(1, int(N) + 1)
+    f"<b>{NAMEN[m]}</b><br>Premie: {nl_eur(prem[m])}<br>"
+    f"Marktaandeel: {nl_pct(marktaandeel[m])}"
+    for m in range(N)
 ]
 
 fig_pie = go.Figure(go.Pie(
@@ -262,7 +275,7 @@ fig_pie.update_layout(
     legend=dict(orientation="h", yanchor="bottom", y=-0.15, xanchor="center", x=0.5),
     margin=dict(l=30, r=30, t=70, b=60),
     paper_bgcolor="white",
-    height=460,
+    height=480,
 )
 
 st.markdown("<div style='height:20px'></div>", unsafe_allow_html=True)
@@ -271,21 +284,20 @@ st.markdown("<div style='height:6px'></div>", unsafe_allow_html=True)
 st.plotly_chart(fig_pie, use_container_width=True, config={"displayModeBar": False})
 
 # ---------- Plotly-grafiek 3: Procentueel marktaandeel vs procentueel resultaat ----------
-# x = marktaandeel (%), y = winst/verlies als % van premie
 winst_pct = np.where(prem > 0, 100 * resultaat / prem, np.nan)
 
 scatter_hover = [
-    f"<b>V{m}</b><br>Marktaandeel: {nl_pct(marktaandeel[m-1])}<br>"
-    f"Resultaat: {nl_pct(winst_pct[m-1]) if not pd.isna(winst_pct[m-1]) else '—'}<br>"
-    f"Premie: {nl_eur(prem[m-1])}<br>Winst/verlies: {nl_eur(resultaat[m-1])}"
-    for m in range(1, int(N) + 1)
+    f"<b>{NAMEN[m]}</b><br>Marktaandeel: {nl_pct(marktaandeel[m])}<br>"
+    f"Resultaat: {nl_pct(winst_pct[m]) if not pd.isna(winst_pct[m]) else '—'}<br>"
+    f"Premie: {nl_eur(prem[m])}<br>Winst/verlies: {nl_eur(resultaat[m])}"
+    for m in range(N)
 ]
 
 fig_scatter = go.Figure(go.Scatter(
     x=marktaandeel,
     y=winst_pct,
     mode="markers+text",
-    text=[f"V{m}" for m in range(1, int(N) + 1)],
+    text=NAMEN,
     textposition="top center",
     textfont=dict(size=10, color="#333"),
     marker=dict(size=12, color="#2f6db3", line=dict(color="white", width=1.5)),
@@ -293,10 +305,8 @@ fig_scatter = go.Figure(go.Scatter(
     hovertemplate="%{customdata}<extra></extra>",
 ))
 
-# nul-lijn voor winst/verlies
 fig_scatter.add_hline(y=0, line_dash="dash", line_color="#999", line_width=1)
 
-# Ticks voor x (procentueel marktaandeel) en y (procentueel resultaat)
 x_max = max(marktaandeel.max() if len(marktaandeel) else 0, 1)
 x_ticks = nice_ticks(0, x_max)
 
@@ -304,10 +314,7 @@ y_vals = winst_pct[~np.isnan(winst_pct)] if np.any(~np.isnan(winst_pct)) else np
 y_min_raw = min(0.0, float(y_vals.min()))
 y_max_raw = max(0.0, float(y_vals.max()))
 
-# >>> AANPASSING: bovenkant y-as = hoogste uitkomst + 1 procentpunt
 y_top = y_max_raw + 1.0
-
-# ticks berekenen tussen y_min_raw en y_top (nice_ticks voor nette labels)
 y_ticks_sc = nice_ticks(y_min_raw, y_top)
 
 fig_scatter.update_layout(
@@ -327,12 +334,11 @@ fig_scatter.update_layout(
         tickmode="array",
         tickvals=y_ticks_sc,
         ticktext=[nl_num(v) for v in y_ticks_sc],
-        # >>> AANPASSING: range expliciet op [onderkant, hoogste + 1]
         range=[min(y_ticks_sc), y_top],
     ),
     margin=dict(l=70, r=30, t=80, b=70),
     plot_bgcolor="white", paper_bgcolor="white",
-    height=460,
+    height=480,
 )
 
 st.markdown("<div style='height:20px'></div>", unsafe_allow_html=True)
