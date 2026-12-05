@@ -7,9 +7,11 @@ import streamlit as st
 
 st.set_page_config(page_title="Transparent Insurance Market", layout="wide", page_icon="📊")
 
+# ---------- CSS: ruimte boven subheaders, nette koppen ----------
 st.markdown("""
 <style>
-.block-container { padding-top: 1.4rem; padding-bottom: 2rem; padding-right: 2rem; }
+.block-container { padding-top: 2.2rem; padding-bottom: 2rem; padding-right: 2rem; }
+h3 { margin-top: 0.6rem; margin-bottom: 0.4rem; line-height: 1.3; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -85,7 +87,6 @@ opslagen = [st.sidebar.slider(f"Verzekeraar {m+1}", 0, 30, 10, 1) / 100.0
 prem, schade, polissen = simulate(int(N), P, s, int(b), int(t), int(Sn), int(Sb), opslagen)
 resultaat = prem - schade
 
-# Korte, éénregelige kolomnamen
 df = pd.DataFrame({
     "Verzekeraar": np.arange(1, int(N) + 1),
     "Opslag": (np.array(opslagen) * 100).round(1),
@@ -113,7 +114,6 @@ markt_totaal = pd.DataFrame([{
 
 tabel = pd.concat([df, markt_totaal], ignore_index=True)
 
-# Opgemaakte tekstversie (NL-stijl)
 tabel_txt = tabel.copy()
 tabel_txt["Verzekeraar"] = tabel_txt["Verzekeraar"].astype(str)
 tabel_txt["Opslag"] = tabel_txt["Opslag"].map(nl_pct)
@@ -136,7 +136,9 @@ styled = (tabel_txt.style
 HEADER_PX = 60
 ROW_PX    = 35
 
+st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
 st.subheader("📋 Overzicht per verzekeraar + markt-totaal")
+st.markdown("<div style='height:6px'></div>", unsafe_allow_html=True)
 st.caption("Opslag = risico-opslag (%); Winst % = resultaat als % van de premie (negatief = verlies).")
 st.dataframe(
     styled,
@@ -210,7 +212,9 @@ for c in ["Premie", "Schade", "Resultaat"]:
     rang_txt[c] = rang_txt[c].map(nl_eur)
 rang_txt["Winst %"] = rang_txt["Winst %"].map(nl_pct)
 
+st.markdown("<div style='height:16px'></div>", unsafe_allow_html=True)
 st.subheader("🏆 Ranglijst op resultaat (beste bovenaan)")
+st.markdown("<div style='height:6px'></div>", unsafe_allow_html=True)
 st.dataframe(
     rang_txt.style
         .set_properties(**{"text-align": "right"})
