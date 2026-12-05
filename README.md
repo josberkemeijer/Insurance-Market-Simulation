@@ -1,2 +1,2 @@
 # Insurance-Market-Simulation
-Game that simulates the profatibility of insurers in the market under different circumstances.   
+Game that simulates the expected profitability and market share of insurers in the market based on varying pricing assumptions.
