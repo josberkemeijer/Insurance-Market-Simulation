@@ -72,7 +72,7 @@ def simulate(N, P, s, b, t, Sn, Sb, opslagen):
 # ---------- Sidebar ----------
 st.sidebar.header("⚙️ Parameters")
 N = st.sidebar.number_input("N (verzekeraars)", value=10, min_value=1, step=1)
-P = st.sidebar.number_input("P (ware premie)", value=1000.0)
+P = st.sidebar.number_input("P (ware premie)", value=1700.0)
 s = st.sidebar.number_input("s (standaardafwijking)", value=150.0)
 b = st.sidebar.number_input("b (top-b goedkoopste)", value=3, min_value=1, step=1)
 t = st.sidebar.number_input("t (herhalingen/klanten)", value=1000, min_value=1, step=1)
