@@ -7,11 +7,16 @@ import streamlit as st
 
 st.set_page_config(page_title="Transparent Insurance Market", layout="wide", page_icon="📊")
 
-# ---------- CSS ----------
+# ---------- CSS (header niet afknippen) ----------
 st.markdown("""
 <style>
 .block-container { padding-top: 1.4rem; padding-bottom: 2rem; padding-right: 2rem; }
-[data-testid="stDataFrame"] th { white-space: pre-line !important; line-height: 1.15; }
+[data-testid="stDataFrame"] th {
+    white-space: pre-line !important;
+    line-height: 1.25 !important;
+    overflow: visible !important;
+    padding-top: 6px !important;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -135,13 +140,16 @@ styled = (tabel_txt.style
           .set_properties(**{"text-align": "right"})
           .set_properties(subset=["Verzekeraar"], **{"text-align": "left"}))
 
-# ---------- Tabel 1 ----------
+# ---------- Tabel 1 (herstelde titel + bredere laatste kolom) ----------
+HEADER_PX = 72          # ruimte voor twee-regelige kop
+ROW_PX    = 35          # hoogte per datarij
+
 st.subheader("📋 Overzicht per verzekeraar + markt-totaal")
 st.dataframe(
     styled,
     use_container_width=False,
     hide_index=True,
-    height=min(36 * (len(tabel_txt) + 1) + 36, 560),
+    height=HEADER_PX + ROW_PX * len(tabel_txt),   # ruim genoeg voor 2-regelige kop
     column_config={
         "Verzekeraar":                  st.column_config.TextColumn(width=150),
         "Risico-opslag\n(%)":           st.column_config.TextColumn(width=150),
@@ -149,14 +157,13 @@ st.dataframe(
         "Premie\ngesloten":             st.column_config.TextColumn(width=150),
         "Verwachte\nschade":            st.column_config.TextColumn(width=150),
         "Resultaat":                    st.column_config.TextColumn(width=150),
-        "Winst/verlies\n(% van premie)": st.column_config.TextColumn(width=150),
+        "Winst/verlies\n(% van premie)": st.column_config.TextColumn(width=200),  # breder
     },
 )
 
 # ---------- Plotly-grafiek (as + hover in NL-stijl) ----------
 x = [f"V{m}" for m in range(1, int(N) + 1)]
 
-# NL-geformatteerde hover-teksten via customdata
 prem_hover  = [nl_eur(v) for v in prem]
 schade_hover = [nl_eur(v) for v in schade]
 
@@ -229,13 +236,13 @@ st.dataframe(
         .set_properties(subset=["Verzekeraar"], **{"text-align": "left"}),
     use_container_width=False,
     hide_index=True,
-    height=min(36 * (len(rang_txt) + 1) + 36, 560),
+    height=HEADER_PX + ROW_PX * len(rang_txt),
     column_config={
         "Rang":                          st.column_config.TextColumn(width=150),
         "Verzekeraar":                   st.column_config.TextColumn(width=150),
         "Premie\ngesloten":              st.column_config.TextColumn(width=150),
         "Verwachte\nschade":             st.column_config.TextColumn(width=150),
-        "Winst/verlies\n(% van premie)": st.column_config.TextColumn(width=150),
+        "Winst/verlies\n(% van premie)": st.column_config.TextColumn(width=200),  # breder
         "Resultaat":                     st.column_config.TextColumn(width=150),
     },
 )
