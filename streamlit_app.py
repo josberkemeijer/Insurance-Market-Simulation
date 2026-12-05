@@ -237,7 +237,6 @@ st.dataframe(
 # =====================================================================
 
 # ---------- Plotly-grafiek 2: Pie-chart marktaandeel (op premie) ----------
-# Marktaandeel per verzekeraar = premie_m / totale premie
 marktaandeel = np.where(tot_prem > 0, 100 * prem / tot_prem, 0.0)
 labels = [f"V{m}" for m in range(1, int(N) + 1)]
 pie_hover = [
@@ -271,14 +270,14 @@ st.subheader("🥧 Marktaandeel per verzekeraar")
 st.markdown("<div style='height:6px'></div>", unsafe_allow_html=True)
 st.plotly_chart(fig_pie, use_container_width=True, config={"displayModeBar": False})
 
-# ---------- Plotly-grafiek 3: Marktaandeel vs procentueel resultaat ----------
+# ---------- Plotly-grafiek 3: Procentueel marktaandeel vs procentueel resultaat ----------
 # x = marktaandeel (%), y = winst/verlies als % van premie
 winst_pct = np.where(prem > 0, 100 * resultaat / prem, np.nan)
 
 scatter_hover = [
     f"<b>V{m}</b><br>Marktaandeel: {nl_pct(marktaandeel[m-1])}<br>"
-    f"Winst/verlies: {nl_pct(winst_pct[m-1]) if not pd.isna(winst_pct[m-1]) else '—'}<br>"
-    f"Premie: {nl_eur(prem[m-1])}<br>Resultaat: {nl_eur(resultaat[m-1])}"
+    f"Resultaat: {nl_pct(winst_pct[m-1]) if not pd.isna(winst_pct[m-1]) else '—'}<br>"
+    f"Premie: {nl_eur(prem[m-1])}<br>Winst/verlies: {nl_eur(resultaat[m-1])}"
     for m in range(1, int(N) + 1)
 ]
 
@@ -297,11 +296,17 @@ fig_scatter = go.Figure(go.Scatter(
 # nul-lijn voor winst/verlies
 fig_scatter.add_hline(y=0, line_dash="dash", line_color="#999", line_width=1)
 
-x_ticks = nice_ticks(0, max(marktaandeel.max() if len(marktaandeel) else 0, 1))
-y_ticks_sc = nice_ticks(min(0, np.nanmin(winst_pct) if not np.all(np.isnan(winst_pct)) else 0),
-                        max(0, np.nanmax(winst_pct) if not np.all(np.isnan(winst_pct)) else 1))
+# Ticks voor x (procentueel marktaandeel) en y (procentueel resultaat)
+x_max = max(marktaandeel.max() if len(marktaandeel) else 0, 1)
+x_ticks = nice_ticks(0, x_max)
+
+y_vals = winst_pct[~np.isnan(winst_pct)] if np.any(~np.isnan(winst_pct)) else np.array([0.0])
+y_min = min(0.0, float(y_vals.min()))
+y_max = max(0.0, float(y_vals.max()))
+y_ticks_sc = nice_ticks(y_min, y_max)
+
 fig_scatter.update_layout(
-    title=dict(text="Marktaandeel versus procentueel resultaat",
+    title=dict(text="Procentueel marktaandeel versus procentueel resultaat",
                x=0.01, xanchor="left", font=dict(size=14)),
     xaxis=dict(
         title="Marktaandeel (%)",
@@ -325,8 +330,9 @@ fig_scatter.update_layout(
 )
 
 st.markdown("<div style='height:20px'></div>", unsafe_allow_html=True)
-st.subheader("📍 Marktaandeel versus procentueel resultaat")
+st.subheader("📍 Procentueel marktaandeel versus procentueel resultaat")
 st.markdown("<div style='height:6px'></div>", unsafe_allow_html=True)
-st.caption("X-as: marktaandeel (% van totale premie). Y-as: winst/verlies als % van de premie. "
+st.caption("X-as: procentueel marktaandeel (% van totale premie). "
+           "Y-as: procentueel resultaat (winst/verlies als % van de premie). "
            "Stippellijn = break-even (0%).")
 st.plotly_chart(fig_scatter, use_container_width=True, config={"displayModeBar": False})
