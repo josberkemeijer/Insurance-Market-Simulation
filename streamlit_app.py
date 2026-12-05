@@ -79,9 +79,9 @@ N_FIXED = len(NAMEN)
 
 # ---------- Sidebar ----------
 st.sidebar.header("⚙️ Parameters")
-P = st.sidebar.number_input("P (ware premie)", value=1700.0)
-s = st.sidebar.number_input("s (standaardafwijking)", value=100.0)
-b = st.sidebar.number_input("b (top-b goedkoopste)", value=3, min_value=1, step=1)
+P = st.sidebar.number_input("P (ware premie)", value=1700.0, step=1)
+s = st.sidebar.number_input("s (standaardafwijking)", value=50.0, step=1)
+b = st.sidebar.number_input("b (top-b goedkoopste)", value=4, min_value=1, step=1)
 t = st.sidebar.number_input("t (herhalingen/klanten)", value=1000, min_value=1, step=1)
 Sn = st.sidebar.number_input("Seed Sn (premies)", value=42, step=1)
 Sb = st.sidebar.number_input("Seed Sb (keuzes)", value=7, step=1)
