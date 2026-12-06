@@ -1,5 +1,6 @@
 # Insurance-Market-Simulation
 Game in Dutch that simulates the expected profitability and market share of insurers in the market based on varying pricing assumptions.
+
 # Verzekeringsmarkt Simulatie 
 
 Een interactief simulatiespel dat inzicht geeft in de dynamiek van een transparante verzekeringsmarkt. 
